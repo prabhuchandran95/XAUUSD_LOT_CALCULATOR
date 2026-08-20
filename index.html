@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>XAU/USD Position Size</title>
+<style>
+  :root{
+    --bg: #0B0D10;
+    --panel: #15181D;
+    --panel-2: #1B1F26;
+    --line: #262B33;
+    --gold: #C9A24B;
+    --gold-dim: #8A7433;
+    --text: #E9E6DD;
+    --text-dim: #8B8F98;
+    --red: #C0463A;
+    --green: #5C8A5C;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono {
+    font-family: "SF Mono", "Cascadia Mono", "Consolas", "Menlo", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 28px 20px 60px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 4px 0 0;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .spot {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Result readout - the signature element */
+  .readout {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .readout::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.7;
+  }
+  .readout-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .readout-value {
+    font-size: 46px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .readout-value .unit {
+    font-size: 15px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .readout-sub {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .readout-sub b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* risk gauge */
+  .gauge {
+    margin-top: 14px;
+    height: 6px;
+    border-radius: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .gauge-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    transition: width 0.2s ease;
+    border-radius: 4px;
+  }
+
+  /* input section */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 24px 0 10px;
+  }
+  .field {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color 0.15s ease;
+  }
+  .field:focus-within {
+    border-color: var(--gold-dim);
+  }
+  .field label {
+    font-size: 13px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .field .input-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .field input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 17px;
+    text-align: right;
+    width: 110px;
+    outline: none;
+    font-weight: 600;
+  }
+  .field .suffix {
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 16px;
+  }
+
+  .advanced-toggle {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    margin: 4px 0 4px;
+    display: inline-block;
+    user-select: none;
+  }
+  .advanced-toggle:hover { color: var(--gold); }
+
+  .advanced-panel {
+    display: none;
+  }
+  .advanced-panel.open { display: block; }
+
+  .note {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin-top: 6px;
+  }
+
+  footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 380px) {
+    .readout-value { font-size: 38px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Gold · XAU/USD</div>
+      <h1>Position Size</h1>
+    </div>
+    <div class="spot mono">1 pip<br>= 0.01</div>
+  </header>
+
+  <div class="readout">
+    <div class="readout-label">Lot size to place</div>
+    <div class="readout-value mono">
+      <span id="lotOut">0.00</span><span class="unit">lots</span>
+    </div>
+    <div class="gauge"><div class="gauge-fill" id="gaugeFill" style="width:0%"></div></div>
+    <div class="readout-sub">
+      <span>Risking <b id="riskPctOut">1.0%</b></span>
+      <span class="mono">$<b id="riskAmtOut">0.00</b></span>
+    </div>
+  </div>
+
+  <div class="section-label">Trade Inputs</div>
+
+  <div class="field">
+    <label for="capital">Capital amount</label>
+    <div class="input-group">
+      <span class="suffix">$</span>
+      <input type="number" id="capital" inputmode="decimal" value="1000" min="0" step="1">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="risk">Risk</label>
+    <div class="input-group">
+      <input type="number" id="risk" inputmode="decimal" value="1" min="0" step="0.1">
+      <span class="suffix">%</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="pips">Stop loss</label>
+    <div class="input-group">
+      <input type="number" id="pips" inputmode="decimal" value="200" min="0" step="1">
+      <span class="suffix">pips</span>
+    </div>
+  </div>
+
+  <span class="advanced-toggle" id="advToggle">Broker pip value settings ▾</span>
+
+  <div class="advanced-panel" id="advPanel">
+    <div class="field">
+      <label for="pipvalue">Pip value / std lot</label>
+      <div class="input-group">
+        <span class="suffix">$</span>
+        <input type="number" id="pipvalue" inputmode="decimal" value="10" min="0.01" step="0.1">
+      </div>
+    </div>
+    <div class="note">
+      Most MT5 brokers value 1 pip (a $0.10 XAUUSD move) at $10 per standard lot (100oz).
+      Some brokers instead treat a $0.01 move as "1 pip" worth $1/lot — check your broker's
+      contract specification and adjust this if your lot sizes look off by a factor of 10.
+    </div>
+  </div>
+
+  <footer>
+    Lot size = (Capital × Risk%) ÷ (Stop loss pips × Pip value per lot).
+    For planning only — always confirm pip value and margin requirements with your broker before placing a trade.
+  </footer>
+
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const capitalEl = $('capital'), riskEl = $('risk'), pipsEl = $('pips'), pipvalueEl = $('pipvalue');
+  const lotOut = $('lotOut'), riskPctOut = $('riskPctOut'), riskAmtOut = $('riskAmtOut'), gaugeFill = $('gaugeFill');
+
+  function calculate() {
+    const capital = parseFloat(capitalEl.value) || 0;
+    const riskPct = parseFloat(riskEl.value) || 0;
+    const pips = parseFloat(pipsEl.value) || 0;
+    const pipValue = parseFloat(pipvalueEl.value) || 0;
+
+    const riskAmount = capital * (riskPct / 100);
+    let lots = 0;
+    if (pips > 0 && pipValue > 0) {
+      lots = riskAmount / (pips * pipValue);
+    }
+
+    lotOut.textContent = lots.toFixed(lots < 0.1 ? 3 : 2);
+    riskPctOut.textContent = riskPct.toFixed(1) + '%';
+    riskAmtOut.textContent = riskAmount.toFixed(2);
+
+    // gauge: visualize risk% on a 0-5% scale, capped
+    const gaugePct = Math.min(100, (riskPct / 5) * 100);
+    gaugeFill.style.width = gaugePct + '%';
+    gaugeFill.style.background = riskPct > 2
+      ? 'linear-gradient(90deg,#8A4A3A,#C0463A)'
+      : 'linear-gradient(90deg,var(--gold-dim),var(--gold))';
+  }
+
+  [capitalEl, riskEl, pipsEl, pipvalueEl].forEach(el => el.addEventListener('input', calculate));
+
+  $('advToggle').addEventListener('click', () => {
+    const panel = $('advPanel');
+    const open = panel.classList.toggle('open');
+    $('advToggle').textContent = open ? 'Broker pip value settings ▴' : 'Broker pip value settings ▾';
+  });
+
+  calculate();
+</script>
+</body>
+</html>
